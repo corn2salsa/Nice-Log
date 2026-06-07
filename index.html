@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nice Log</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <header class="top-bar">
+      <button class="week-button" id="last-week-button" type="button">
+        <span class="arrow" aria-hidden="true">←</span>
+        Last Week
+      </button>
+
+      <p class="week-range" id="week-range">06/07-06/13</p>
+
+      <button class="grade-display" id="open-grade-modal" type="button">
+    <span class="grade-label">Grade</span>
+    <span class="grade-letter" id="weekly-grade">F</span>
+    <span class="grade-score" id="weekly-score">0 / 1000 points</span>
+  </button>
+
+      <a class="nice-log-button" href="nice-log.html">Nice Log</a>
+    </header>
+
+    <section class="content-card">
+  <div class="stats-layout">
+    <aside class="goals-panel">
+      <button class="goals-heading-button" id="open-goals-modal" type="button">
+        Goals
+      </button>
+
+      <div class="goals-list" id="goals-list"></div>
+    </aside>
+
+    <div class="stats-main">
+
+  <h1>Stats</h1>
+
+      <div class="stats-list">
+      <div class="stats-list">
+        <section class="stat-row">
+          <h2>Stretches</h2>
+          <div class="day-grid" data-tracker="stretches" aria-label="Stretch tracking for the week"></div>
+        </section>
+
+        <section class="stat-row">
+          <h2>Workouts</h2>
+          <div class="day-grid" data-tracker="workouts" aria-label="Workout tracking for the week"></div>
+        </section>
+
+        <section class="stat-row">
+          <h2>Sketches</h2>
+          <div class="square-grid short-grid" data-tracker="sketches" data-count="3" aria-label="Sketch tracking for the week"></div>
+        </section>
+
+        <section class="stat-row">
+          <h2>Applications</h2>
+          <div class="square-grid application-grid" data-tracker="applications" data-count="15" aria-label="Application tracking for the week"></div>
+        </section>
+
+        <section class="stat-row stat-row-top">
+  <h2>Outreach</h2>
+
+  <div class="entry-area">
+    <div class="inline-entry-list" id="outreach-list">
+      <div class="add-entry-wrapper" id="outreach-add-entry-wrapper">
+        <button
+          class="add-button"
+          id="show-outreach-input"
+          type="button"
+          aria-label="Add an outreach name"
+        >
+          +
+        </button>
+
+        <input
+          class="inline-input hidden"
+          id="outreach-input"
+          type="text"
+          placeholder="Type a name"
+          autocomplete="off"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+        <section class="stat-row stat-row-top">
+          <h2>Nice Things</h2>
+          <div class="entry-area">
+            <div class="stacked-entry-list" id="nice-things-list"></div>
+
+            <div class="add-entry-wrapper">
+              <button class="add-button" id="show-nice-thing-input" type="button" aria-label="Add a nice thing">+</button>
+              <textarea
+                class="sentence-input hidden"
+                id="nice-thing-input"
+                rows="3"
+                placeholder="Write something nice"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+            </div>
+    </div>
+  </section>
+
+    <div class="modal-overlay hidden" id="goals-modal">
+    <section
+      class="goals-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="goals-modal-title"
+    >
+      <h2 id="goals-modal-title">Weekly Goals</h2>
+
+      <div class="goal-input-list">
+        <label class="goal-input-row">
+          <span>Stretches</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="5"
+            data-goal-input="stretches"
+          />
+        </label>
+
+        <label class="goal-input-row">
+          <span>Workouts</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="3"
+            data-goal-input="workouts"
+          />
+        </label>
+
+        <label class="goal-input-row">
+          <span>Sketches</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="2"
+            data-goal-input="sketches"
+          />
+        </label>
+
+        <label class="goal-input-row">
+          <span>Applications</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="10"
+            data-goal-input="applications"
+          />
+        </label>
+
+        <label class="goal-input-row">
+          <span>Outreach</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="5"
+            data-goal-input="outreach"
+          />
+        </label>
+
+        <label class="goal-input-row">
+          <span>Nice Things</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="3"
+            data-goal-input="nice-things"
+          />
+        </label>
+      </div>
+
+      <button class="modal-save-button" id="save-goals-button" type="button">
+        Save and Exit
+      </button>
+    </section>
+  </div>
+
+  <div class="modal-overlay hidden" id="grade-modal">
+    <section
+      class="goals-modal grade-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="grade-modal-title"
+    >
+      <h2 id="grade-modal-title">Grade Weights</h2>
+
+      <p class="modal-description">
+        Set how much each category contributes to your grade. The total must equal 100%.
+      </p>
+
+      <div class="grade-input-list">
+        <label class="grade-input-row">
+          <span>Stretches</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="5"
+              data-grade-weight="stretches"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="stretches"></span>
+        </label>
+
+        <label class="grade-input-row">
+          <span>Workouts</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="10"
+              data-grade-weight="workouts"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="workouts"></span>
+        </label>
+
+        <label class="grade-input-row">
+          <span>Sketches</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="15"
+              data-grade-weight="sketches"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="sketches"></span>
+        </label>
+
+        <label class="grade-input-row">
+          <span>Applications</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="30"
+              data-grade-weight="applications"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="applications"></span>
+        </label>
+
+        <label class="grade-input-row">
+          <span>Outreach</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="15"
+              data-grade-weight="outreach"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="outreach"></span>
+        </label>
+
+        <label class="grade-input-row">
+          <span>Nice Things</span>
+
+          <span class="grade-input-controls">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value="25"
+              data-grade-weight="nice-things"
+            />
+            <span>%</span>
+          </span>
+
+          <span class="point-preview" data-point-preview="nice-things"></span>
+        </label>
+      </div>
+
+      <p class="grade-percent-total" id="grade-percent-total">
+        Total: 100%
+      </p>
+
+      <button
+        class="modal-save-button"
+        id="save-grade-weights-button"
+        type="button"
+      >
+        Save and Exit
+      </button>
+    </section>
+  </div>
+</main>
+
+<script src="script.js"></script>
