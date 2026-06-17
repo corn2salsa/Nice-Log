@@ -1,31 +1,33 @@
 const niceLogList = document.getElementById("nice-log-list");
+const niceLogCountNumber = document.getElementById("nice-log-count-number");
 
-function loadNiceLog() {
-  const entries = JSON.parse(localStorage.getItem("nice-log-all-nice-things") || "[]");
-  niceLogList.innerHTML = "";
+const niceThings = JSON.parse(
+  localStorage.getItem("nice-log-all-nice-things") || "[]"
+);
 
-  if (entries.length === 0) {
-    const emptyState = document.createElement("p");
-    emptyState.className = "empty-state";
-    emptyState.textContent = "No nice things have been logged yet.";
-    niceLogList.appendChild(emptyState);
-    return;
-  }
+niceLogCountNumber.textContent = niceThings.length;
 
-  [...entries].reverse().forEach((entry) => {
-    const card = document.createElement("article");
-    card.className = "nice-log-entry";
+if (niceThings.length === 0) {
+  const emptyState = document.createElement("p");
+  emptyState.className = "empty-state";
+  emptyState.textContent = "No nice things logged yet.";
+  niceLogList.appendChild(emptyState);
+} else {
+  niceThings
+    .slice()
+    .reverse()
+    .forEach((entry) => {
+      const logEntry = document.createElement("article");
+      logEntry.className = "nice-log-entry";
 
-    const date = document.createElement("span");
-    date.className = "nice-log-date";
-    date.textContent = entry.displayDate;
+      const date = document.createElement("span");
+      date.className = "nice-log-date";
+      date.textContent = entry.displayDate || "";
 
-    const text = document.createElement("p");
-    text.textContent = entry.text;
+      const text = document.createElement("p");
+      text.textContent = typeof entry === "string" ? entry : entry.text;
 
-    card.append(date, text);
-    niceLogList.appendChild(card);
-  });
+      logEntry.append(date, text);
+      niceLogList.appendChild(logEntry);
+    });
 }
-
-loadNiceLog();

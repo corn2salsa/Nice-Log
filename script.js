@@ -1,36 +1,16 @@
 const weekRange = document.getElementById("week-range");
 const lastWeekButton = document.getElementById("last-week-button");
-const trackerContainers = document.querySelectorAll("[data-tracker]");
-const outreachList = document.getElementById("outreach-list");
-const niceThingsList = document.getElementById("nice-things-list");
-const outreachInput = document.getElementById("outreach-input");
-const niceThingInput = document.getElementById("nice-thing-input");
-const showOutreachInputButton = document.getElementById("show-outreach-input");
-const showNiceThingInputButton = document.getElementById("show-nice-thing-input");
-const outreachAddEntryWrapper = document.getElementById("outreach-add-entry-wrapper");
+
+const categoryRows = document.querySelectorAll("[data-category]");
+const categoryNameButtons = document.querySelectorAll(
+  "[data-open-category-settings]"
+);
+
 const goalsList = document.getElementById("goals-list");
 const goalsModal = document.getElementById("goals-modal");
 const openGoalsModalButton = document.getElementById("open-goals-modal");
 const saveGoalsButton = document.getElementById("save-goals-button");
 const goalInputs = document.querySelectorAll("[data-goal-input]");
-
-const defaultGoals = {
-  stretches: 6,
-  workouts: 3,
-  sketches: 2,
-  applications: 10,
-  outreach: 3,
-  "nice-things": 5,
-};
-
-const goalLabels = {
-  stretches: "Stretches",
-  workouts: "Workouts",
-  sketches: "Sketches",
-  applications: "Applications",
-  outreach: "Outreach",
-  "nice-things": "Nice Things",
-};
 
 const gradeModal = document.getElementById("grade-modal");
 const openGradeModalButton = document.getElementById("open-grade-modal");
@@ -41,6 +21,68 @@ const gradeWeightInputs = document.querySelectorAll("[data-grade-weight]");
 const gradePercentTotal = document.getElementById("grade-percent-total");
 const weeklyGrade = document.getElementById("weekly-grade");
 const weeklyScore = document.getElementById("weekly-score");
+
+const categoryModal = document.getElementById("category-modal");
+const categoryNameInput = document.getElementById("category-name-input");
+const categoryTypeSelect = document.getElementById("category-type-select");
+const categoryBoxCountRow = document.getElementById("category-box-count-row");
+const categoryBoxCountInput = document.getElementById(
+  "category-box-count-input"
+);
+const saveCategorySettingsButton = document.getElementById(
+  "save-category-settings-button"
+);
+
+const categoryOrder = [
+  "stretches",
+  "workouts",
+  "sketches",
+  "applications",
+  "outreach",
+  "nice-things",
+];
+
+const defaultCategorySettings = {
+  stretches: {
+    label: "Stretches",
+    type: "days",
+    boxCount: 7,
+  },
+  workouts: {
+    label: "Workouts",
+    type: "days",
+    boxCount: 7,
+  },
+  sketches: {
+    label: "Sketches",
+    type: "boxes",
+    boxCount: 3,
+  },
+  applications: {
+    label: "Applications",
+    type: "boxes",
+    boxCount: 15,
+  },
+  outreach: {
+    label: "Outreach",
+    type: "text",
+    boxCount: 1,
+  },
+  "nice-things": {
+    label: "Nice Things",
+    type: "text",
+    boxCount: 1,
+  },
+};
+
+const defaultGoals = {
+  stretches: 6,
+  workouts: 3,
+  sketches: 2,
+  applications: 10,
+  outreach: 3,
+  "nice-things": 5,
+};
 
 const defaultGradeWeights = {
   stretches: 5,
@@ -55,6 +97,7 @@ const oneWeekInMilliseconds = 7 * 24 * 60 * 60 * 1000;
 const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
 
 let currentWeekStart = getStartOfWeek(new Date());
+let activeCategoryForModal = null;
 
 function getStartOfWeek(date) {
   const result = new Date(date);
@@ -94,12 +137,58 @@ function getTrackerStorageKey(trackerName) {
 function getEntryStorageKey(entryType) {
   return `nice-log-${entryType}-${getWeekKey()}`;
 }
+
+function loadCategorySettings() {
+  const savedSettings = JSON.parse(
+    localStorage.getItem("nice-log-category-settings") || "{}"
+  );
+
+  return categoryOrder.reduce((settings, categoryName) => {
+    settings[categoryName] = {
+      ...defaultCategorySettings[categoryName],
+      ...(savedSettings[categoryName] || {}),
+    };
+
+    return settings;
+  }, {});
+}
+
+function saveCategorySettings(settings) {
+  localStorage.setItem(
+    "nice-log-category-settings",
+    JSON.stringify(settings)
+  );
+}
+
+function getCategorySetting(categoryName) {
+  return loadCategorySettings()[categoryName];
+}
+
+function getCategoryLabel(categoryName) {
+  return getCategorySetting(categoryName).label;
+}
+
+function getCategoryType(categoryName) {
+  return getCategorySetting(categoryName).type;
+}
+
 function loadGoalSettings() {
   const savedGoals = JSON.parse(localStorage.getItem("nice-log-goals") || "{}");
 
   return {
     ...defaultGoals,
     ...savedGoals,
+  };
+}
+
+function loadGradeWeights() {
+  const savedWeights = JSON.parse(
+    localStorage.getItem("nice-log-grade-weights") || "{}"
+  );
+
+  return {
+    ...defaultGradeWeights,
+    ...savedWeights,
   };
 }
 
@@ -115,23 +204,12 @@ function getActiveTrackerCount(trackerName) {
   ).length;
 }
 
-function getCompletionCount(goalName) {
-  if (goalName === "outreach" || goalName === "nice-things") {
-    return loadEntries(goalName).length;
+function getCompletionCount(categoryName) {
+  if (getCategoryType(categoryName) === "text") {
+    return loadEntries(categoryName).length;
   }
 
-  return getActiveTrackerCount(goalName);
-}
-
-function loadGradeWeights() {
-  const savedWeights = JSON.parse(
-    localStorage.getItem("nice-log-grade-weights") || "{}"
-  );
-
-  return {
-    ...defaultGradeWeights,
-    ...savedWeights,
-  };
+  return getActiveTrackerCount(categoryName);
 }
 
 function getPointsPerCompletion(categoryName, customWeight = null) {
@@ -153,7 +231,7 @@ function getPointsPerCompletion(categoryName, customWeight = null) {
 }
 
 function getTotalEarnedPoints() {
-  return Object.keys(goalLabels).reduce((total, categoryName) => {
+  return categoryOrder.reduce((total, categoryName) => {
     const completed = getCompletionCount(categoryName);
     const pointsPerCompletion = getPointsPerCompletion(categoryName);
 
@@ -255,6 +333,18 @@ function updateGradeWeightPreview() {
   saveGradeWeightsButton.disabled = !isValidTotal;
 }
 
+function updateGoalAndGradeModalLabels() {
+  goalInputs.forEach((input) => {
+    const label = input.closest("label").querySelector("span");
+    label.textContent = getCategoryLabel(input.dataset.goalInput);
+  });
+
+  gradeWeightInputs.forEach((input) => {
+    const label = input.closest("label").querySelector("span");
+    label.textContent = getCategoryLabel(input.dataset.gradeWeight);
+  });
+}
+
 function populateGradeWeightInputs() {
   const weights = loadGradeWeights();
 
@@ -262,6 +352,7 @@ function populateGradeWeightInputs() {
     input.value = weights[input.dataset.gradeWeight];
   });
 
+  updateGoalAndGradeModalLabels();
   updateGradeWeightPreview();
 }
 
@@ -298,13 +389,13 @@ function renderGoals() {
 
   goalsList.innerHTML = "";
 
-  Object.entries(goalLabels).forEach(([trackerName, label]) => {
-    const goal = Number(goals[trackerName]) || 0;
-const completed = getCompletionCount(trackerName);
+  categoryOrder.forEach((categoryName) => {
+    const label = getCategoryLabel(categoryName);
+    const goal = Number(goals[categoryName]) || 0;
+    const completed = getCompletionCount(categoryName);
 
-    const progress = goal === 0
-      ? 0
-      : Math.min((completed / goal) * 100, 100);
+    const progress =
+      goal === 0 ? 0 : Math.min((completed / goal) * 100, 100);
 
     const row = document.createElement("div");
     row.className = "goal-row";
@@ -316,7 +407,10 @@ const completed = getCompletionCount(trackerName);
     const box = document.createElement("div");
     box.className = "goal-box";
     box.style.setProperty("--goal-progress", `${progress}%`);
-    box.setAttribute("aria-label", `${label}: ${completed} of ${goal} completed`);
+    box.setAttribute(
+      "aria-label",
+      `${label}: ${completed} of ${goal} completed`
+    );
 
     const fill = document.createElement("span");
     fill.className = "goal-progress-fill";
@@ -337,6 +431,8 @@ function populateGoalInputs() {
   goalInputs.forEach((input) => {
     input.value = goals[input.dataset.goalInput];
   });
+
+  updateGoalAndGradeModalLabels();
 }
 
 function saveGoalSettings() {
@@ -351,6 +447,7 @@ function saveGoalSettings() {
 
   goalsModal.classList.add("hidden");
   renderGoals();
+  renderGrade();
 }
 
 function createTrackerSquare(trackerName, index, label = "") {
@@ -375,27 +472,17 @@ function createTrackerSquare(trackerName, index, label = "") {
   return button;
 }
 
-function buildTrackers() {
-  trackerContainers.forEach((container) => {
-    const trackerName = container.dataset.tracker;
-    const trackerCount = container.classList.contains("day-grid")
-      ? dayLabels.length
-      : Number(container.dataset.count);
-
-    container.innerHTML = "";
-
-    for (let index = 0; index < trackerCount; index += 1) {
-      const label = container.classList.contains("day-grid") ? dayLabels[index] : "";
-      container.appendChild(createTrackerSquare(trackerName, index, label));
-    }
-  });
-}
-
 function saveTrackerData(trackerName) {
   const container = document.querySelector(`[data-tracker="${trackerName}"]`);
 
+  if (!container) {
+    return;
+  }
+
   const activeIndexes = [...container.children]
-    .map((square, index) => (square.classList.contains("active") ? index : null))
+    .map((square, index) =>
+      square.classList.contains("active") ? index : null
+    )
     .filter((index) => index !== null);
 
   localStorage.setItem(
@@ -409,7 +496,7 @@ function saveTrackerData(trackerName) {
 }
 
 function loadTrackerData() {
-  trackerContainers.forEach((container) => {
+  document.querySelectorAll("[data-tracker]").forEach((container) => {
     const trackerName = container.dataset.tracker;
 
     const savedIndexes = JSON.parse(
@@ -470,50 +557,63 @@ function saveEntries(entryType, entries) {
   localStorage.setItem(getEntryStorageKey(entryType), JSON.stringify(entries));
 }
 
-function renderOutreachEntries() {
-  outreachList.innerHTML = "";
-
-  loadEntries("outreach").forEach((name) => {
-    const chip = document.createElement("span");
-    chip.className = "entry-chip";
-    chip.textContent = name;
-    outreachList.appendChild(chip);
-  });
-
-  outreachList.appendChild(outreachAddEntryWrapper);
-}
-
-function renderNiceThings() {
-  niceThingsList.innerHTML = "";
-
-  loadEntries("nice-things").forEach((entry) => {
-    const card = document.createElement("div");
-    card.className = "nice-thing-card";
-    card.textContent = entry.text;
-    niceThingsList.appendChild(card);
-  });
-}
-
-function addOutreachName() {
-  const name = outreachInput.value.trim();
-
-  if (!name) {
-    return;
+function getEntryText(entry) {
+  if (typeof entry === "string") {
+    return entry;
   }
 
-  const names = loadEntries("outreach");
-  names.push(name);
-  saveEntries("outreach", names);
-
-  outreachInput.value = "";
-  outreachInput.classList.add("hidden");
-  renderOutreachEntries();
-  renderGoals();
-  renderGrade();
+  return entry.text || "";
 }
 
-function addNiceThing() {
-  const text = niceThingInput.value.trim();
+function createTextEntryArea(categoryName) {
+  const area = document.createElement("div");
+  area.className = "entry-area";
+
+  const entryList = document.createElement("div");
+  entryList.className = "stacked-entry-list";
+
+  loadEntries(categoryName).forEach((entry) => {
+    const card = document.createElement("div");
+    card.className = "nice-thing-card";
+    card.textContent = getEntryText(entry);
+    entryList.appendChild(card);
+  });
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "add-entry-wrapper";
+
+  const addButton = document.createElement("button");
+  addButton.className = "add-button";
+  addButton.type = "button";
+  addButton.setAttribute("aria-label", `Add ${getCategoryLabel(categoryName)}`);
+  addButton.textContent = "+";
+
+  const input = document.createElement("textarea");
+  input.className = "sentence-input hidden";
+  input.rows = 3;
+  input.placeholder = `Add ${getCategoryLabel(categoryName).toLowerCase()}`;
+
+  addButton.addEventListener("click", () => {
+    input.classList.remove("hidden");
+    input.focus();
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      addTextEntry(categoryName, input.value);
+      input.value = "";
+    }
+  });
+
+  wrapper.append(addButton, input);
+  area.append(entryList, wrapper);
+
+  return area;
+}
+
+function addTextEntry(categoryName, textValue) {
+  const text = textValue.trim();
 
   if (!text) {
     return;
@@ -523,53 +623,176 @@ function addNiceThing() {
     text,
     createdAt: new Date().toISOString(),
     displayDate: formatFullDate(new Date()),
+    category: categoryName,
+    categoryLabel: getCategoryLabel(categoryName),
   };
 
-  const weeklyEntries = loadEntries("nice-things");
+  const weeklyEntries = loadEntries(categoryName);
   weeklyEntries.push(entry);
-  saveEntries("nice-things", weeklyEntries);
+  saveEntries(categoryName, weeklyEntries);
 
-  const allNiceThings = JSON.parse(localStorage.getItem("nice-log-all-nice-things") || "[]");
-  allNiceThings.push(entry);
-  localStorage.setItem("nice-log-all-nice-things", JSON.stringify(allNiceThings));
+  if (categoryName === "nice-things") {
+    const allNiceThings = JSON.parse(
+      localStorage.getItem("nice-log-all-nice-things") || "[]"
+    );
 
-  niceThingInput.value = "";
-niceThingInput.classList.add("hidden");
-renderNiceThings();
-renderGoals();
-renderGrade();
+    allNiceThings.push(entry);
+    localStorage.setItem(
+      "nice-log-all-nice-things",
+      JSON.stringify(allNiceThings)
+    );
+  }
+
+  renderCategoryRows();
 }
 
-showOutreachInputButton.addEventListener("click", () => {
-  outreachInput.classList.remove("hidden");
-  outreachInput.focus();
-});
+function createDayGrid(categoryName) {
+  const grid = document.createElement("div");
+  grid.className = "day-grid";
+  grid.dataset.tracker = categoryName;
 
-showNiceThingInputButton.addEventListener("click", () => {
-  niceThingInput.classList.remove("hidden");
-  niceThingInput.focus();
-});
+  dayLabels.forEach((label, index) => {
+    grid.appendChild(createTrackerSquare(categoryName, index, label));
+  });
 
-outreachInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    addOutreachName();
+  return grid;
+}
+
+function createBoxGrid(categoryName, boxCount) {
+  const grid = document.createElement("div");
+  grid.className = "square-grid custom-box-grid";
+  grid.dataset.tracker = categoryName;
+  grid.dataset.count = String(boxCount);
+
+  const columns = Math.min(Math.max(boxCount, 1), 10);
+  grid.style.gridTemplateColumns = `repeat(${columns}, 34px)`;
+
+  for (let index = 0; index < boxCount; index += 1) {
+    grid.appendChild(createTrackerSquare(categoryName, index));
   }
+
+  return grid;
+}
+
+function renderCategoryRows() {
+  const settings = loadCategorySettings();
+
+  categoryRows.forEach((row) => {
+    const categoryName = row.dataset.category;
+    const categorySetting = settings[categoryName];
+    const titleButton = row.querySelector(
+      `[data-open-category-settings="${categoryName}"]`
+    );
+    const categoryControl = row.querySelector(
+      `[data-category-control="${categoryName}"]`
+    );
+
+    titleButton.textContent = categorySetting.label;
+    categoryControl.innerHTML = "";
+
+    row.classList.toggle("stat-row-top", categorySetting.type === "text");
+
+    if (categorySetting.type === "days") {
+      categoryControl.appendChild(createDayGrid(categoryName));
+    }
+
+    if (categorySetting.type === "boxes") {
+      categoryControl.appendChild(
+        createBoxGrid(categoryName, Number(categorySetting.boxCount) || 1)
+      );
+    }
+
+    if (categorySetting.type === "text") {
+      categoryControl.appendChild(createTextEntryArea(categoryName));
+    }
+  });
+
+  loadTrackerData();
+  renderGoals();
+  renderGrade();
+}
+
+function openCategoryModal(categoryName) {
+  const settings = loadCategorySettings();
+  const categorySetting = settings[categoryName];
+
+  activeCategoryForModal = categoryName;
+
+  categoryNameInput.value = categorySetting.label;
+  categoryTypeSelect.value = categorySetting.type;
+  categoryBoxCountInput.value = categorySetting.boxCount || 1;
+
+  updateCategoryBoxCountVisibility();
+
+  categoryModal.classList.remove("hidden");
+  categoryNameInput.focus();
+}
+
+function updateCategoryBoxCountVisibility() {
+  categoryBoxCountRow.classList.toggle(
+    "hidden",
+    categoryTypeSelect.value !== "boxes"
+  );
+}
+
+function saveActiveCategorySettings() {
+  if (!activeCategoryForModal) {
+    return;
+  }
+
+  const settings = loadCategorySettings();
+  const nameValue = categoryNameInput.value.trim();
+  const typeValue = categoryTypeSelect.value;
+  const boxCountValue = Math.max(1, Number(categoryBoxCountInput.value) || 1);
+
+  settings[activeCategoryForModal] = {
+    ...settings[activeCategoryForModal],
+    label: nameValue || settings[activeCategoryForModal].label,
+    type: typeValue,
+    boxCount:
+      typeValue === "days"
+        ? 7
+        : typeValue === "boxes"
+          ? boxCountValue
+          : settings[activeCategoryForModal].boxCount,
+  };
+
+  saveCategorySettings(settings);
+
+  categoryModal.classList.add("hidden");
+  activeCategoryForModal = null;
+
+  updateGoalAndGradeModalLabels();
+  renderCategoryRows();
+}
+
+categoryNameButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    openCategoryModal(button.dataset.openCategorySettings);
+  });
 });
 
-niceThingInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    addNiceThing();
+categoryTypeSelect.addEventListener("change", () => {
+  updateCategoryBoxCountVisibility();
+});
+
+saveCategorySettingsButton.addEventListener("click", () => {
+  saveActiveCategorySettings();
+});
+
+categoryModal.addEventListener("click", (event) => {
+  if (event.target === categoryModal) {
+    categoryModal.classList.add("hidden");
   }
 });
 
 lastWeekButton.addEventListener("click", () => {
-  currentWeekStart = new Date(currentWeekStart.getTime() - oneWeekInMilliseconds);
+  currentWeekStart = new Date(
+    currentWeekStart.getTime() - oneWeekInMilliseconds
+  );
+
   renderWeekRange();
-  loadTrackerData();
-  renderOutreachEntries();
-  renderNiceThings();
+  renderCategoryRows();
 });
 
 openGoalsModalButton.addEventListener("click", () => {
@@ -584,13 +807,6 @@ saveGoalsButton.addEventListener("click", () => {
 goalsModal.addEventListener("click", (event) => {
   if (event.target === goalsModal) {
     goalsModal.classList.add("hidden");
-  }
-});
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    goalsModal.classList.add("hidden");
-    gradeModal.classList.add("hidden");
   }
 });
 
@@ -615,13 +831,18 @@ gradeWeightInputs.forEach((input) => {
   });
 });
 
-buildTrackers();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    goalsModal.classList.add("hidden");
+    gradeModal.classList.add("hidden");
+    categoryModal.classList.add("hidden");
+  }
+});
+
 renderWeekRange();
-loadTrackerData();
-renderOutreachEntries();
-renderNiceThings();
-renderGoals();
-renderGrade();
+renderCategoryRows();
+updateGoalAndGradeModalLabels();
+
 setInterval(() => {
   updateExpiredDaySquares();
 }, 60 * 1000);

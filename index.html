@@ -39,73 +39,115 @@
 
   <h1>Stats</h1>
 
-      <div class="stats-list">
-      <div class="stats-list">
-        <section class="stat-row">
-          <h2>Stretches</h2>
-          <div class="day-grid" data-tracker="stretches" aria-label="Stretch tracking for the week"></div>
-        </section>
+<div class="stats-list">
+  <section class="stat-row" data-category="stretches">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="stretches"
+      >
+        Stretches
+      </button>
+    </h2>
 
-        <section class="stat-row">
-          <h2>Workouts</h2>
-          <div class="day-grid" data-tracker="workouts" aria-label="Workout tracking for the week"></div>
-        </section>
+    <div
+      class="category-control"
+      data-category-control="stretches"
+      aria-label="Stretch tracking for the week"
+    ></div>
+  </section>
 
-        <section class="stat-row">
-          <h2>Sketches</h2>
-          <div class="square-grid short-grid" data-tracker="sketches" data-count="3" aria-label="Sketch tracking for the week"></div>
-        </section>
+  <section class="stat-row" data-category="workouts">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="workouts"
+      >
+        Workouts
+      </button>
+    </h2>
 
-        <section class="stat-row">
-          <h2>Applications</h2>
-          <div class="square-grid application-grid" data-tracker="applications" data-count="15" aria-label="Application tracking for the week"></div>
-        </section>
+    <div
+      class="category-control"
+      data-category-control="workouts"
+      aria-label="Workout tracking for the week"
+    ></div>
+  </section>
 
-        <section class="stat-row stat-row-top">
-  <h2>Outreach</h2>
+  <section class="stat-row" data-category="sketches">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="sketches"
+      >
+        Sketches
+      </button>
+    </h2>
 
-  <div class="entry-area">
-    <div class="inline-entry-list" id="outreach-list">
-      <div class="add-entry-wrapper" id="outreach-add-entry-wrapper">
-        <button
-          class="add-button"
-          id="show-outreach-input"
-          type="button"
-          aria-label="Add an outreach name"
-        >
-          +
-        </button>
+    <div
+      class="category-control"
+      data-category-control="sketches"
+      aria-label="Sketch tracking for the week"
+    ></div>
+  </section>
 
-        <input
-          class="inline-input hidden"
-          id="outreach-input"
-          type="text"
-          placeholder="Type a name"
-          autocomplete="off"
-        />
-      </div>
-    </div>
-  </div>
-</section>
+  <section class="stat-row" data-category="applications">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="applications"
+      >
+        Applications
+      </button>
+    </h2>
 
-        <section class="stat-row stat-row-top">
-          <h2>Nice Things</h2>
-          <div class="entry-area">
-            <div class="stacked-entry-list" id="nice-things-list"></div>
+    <div
+      class="category-control"
+      data-category-control="applications"
+      aria-label="Application tracking for the week"
+    ></div>
+  </section>
 
-            <div class="add-entry-wrapper">
-              <button class="add-button" id="show-nice-thing-input" type="button" aria-label="Add a nice thing">+</button>
-              <textarea
-                class="sentence-input hidden"
-                id="nice-thing-input"
-                rows="3"
-                placeholder="Write something nice"
-              ></textarea>
-            </div>
-          </div>
-        </section>
-            </div>
-    </div>
+  <section class="stat-row stat-row-top" data-category="outreach">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="outreach"
+      >
+        Outreach
+      </button>
+    </h2>
+
+    <div
+      class="category-control"
+      data-category-control="outreach"
+      aria-label="Outreach tracking for the week"
+    ></div>
+  </section>
+
+  <section class="stat-row stat-row-top" data-category="nice-things">
+    <h2>
+      <button
+        class="category-name-button"
+        type="button"
+        data-open-category-settings="nice-things"
+      >
+        Nice Things
+      </button>
+    </h2>
+
+    <div
+      class="category-control"
+      data-category-control="nice-things"
+      aria-label="Nice things tracking for the week"
+    ></div>
+  </section>
+</div>
   </section>
 
     <div class="modal-overlay hidden" id="goals-modal">
@@ -327,6 +369,56 @@
       </button>
     </section>
   </div>
+  <div class="modal-overlay hidden" id="category-modal">
+  <section
+    class="goals-modal category-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-modal-title"
+  >
+    <h2 id="category-modal-title">Edit Category</h2>
+
+    <div class="category-input-list">
+      <label class="category-input-row">
+        <span>Name</span>
+        <input
+          id="category-name-input"
+          type="text"
+          autocomplete="off"
+        />
+      </label>
+
+      <label class="category-input-row">
+        <span>Type</span>
+        <select id="category-type-select">
+          <option value="days">Days of the Week</option>
+          <option value="boxes">Blank Boxes</option>
+          <option value="text">Text Field</option>
+        </select>
+      </label>
+
+      <label class="category-input-row" id="category-box-count-row">
+        <span>Number of Boxes</span>
+        <input
+          id="category-box-count-input"
+          type="number"
+          min="1"
+          max="50"
+          step="1"
+          value="3"
+        />
+      </label>
+    </div>
+
+    <button
+      class="modal-save-button"
+      id="save-category-settings-button"
+      type="button"
+    >
+      Save and Exit
+    </button>
+  </section>
+</div>
 </main>
 
 <script src="script.js"></script>
